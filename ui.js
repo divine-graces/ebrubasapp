@@ -171,11 +171,16 @@ const escHtml = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g
 // the closing $ is not whitespace, and the closing $ is not directly followed by a digit. So "$5 and $10" stays plain text.
 const DISPLAY_MATH = /\$\$[\s\S]+?\$\$/g;
 const INLINE_MATH = /\$([^\s$](?:[^$\n]*?[^\s$])?)\$(?!\d)/g;
-export function renderMd(el, md, inline = false) {
+export const FIG_RE = /\[\[\s*fig(?:ure)?\.?\s*([\w.\-]+?)\s*(?::\s*([^\]]*?))?\s*\]\]/gi;
+const attr = s => escHtml(String(s).replace(/\$/g, '')).replace(/"/g, '&quot;');
+export function renderMd(el, md, inline = false, figures = false) {
   const math = [];
   const tok = m => { math.push(m); return `MATHTOKEN${math.length - 1}ENDTOKEN`; };
   // Accepted inline math is handed to KaTeX as \(...\), so a leftover lone $ in the text can never be mistaken for a formula.
-  const src = String(md || '').replace(DISPLAY_MATH, tok).replace(INLINE_MATH, (_, m) => tok('\\(' + m + '\\)'));
+  let src = String(md || '');
+  // [[fig 1.1]] / [[fig 1.1: caption]] become empty picture slots (filled by figures.js); only when the caller asks for it
+  if (figures) src = src.replace(FIG_RE, (_, id, cap) => `\n\n<div class="fig-slot" data-key="fig ${attr(id).toLowerCase()}" data-cap="${attr(cap || '').trim()}"></div>\n\n`);
+  src = src.replace(DISPLAY_MATH, tok).replace(INLINE_MATH, (_, m) => tok('\\(' + m + '\\)'));
   let html = inline ? marked.parseInline(src) : marked.parse(src);
   html = html.replace(/MATHTOKEN(\d+)ENDTOKEN/g, (_, i) => escHtml(math[+i]));
   el.innerHTML = DOMPurify.sanitize(html);

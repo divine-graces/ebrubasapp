@@ -11,6 +11,7 @@ import { theoryScreen, resetTheorySession } from './theory.js';
 import { todoScreen } from './todos.js';
 import { journalScreen } from './journal.js';
 import { settingsScreen } from './settings.js';
+import { mountFigures } from './figures.js';
 
 const view = $('#view');
 let navId = 0, signedIn = false, indexWarned = false;
@@ -186,7 +187,7 @@ async function chapterScreen(id, live) {
   const pend = p.questions.length + p.cards.length;
 
   const editNote = safe(async () => {
-    const r = await formModal({ title: 'Edit note', okText: 'Save note', fields: [{ name: 'body', label: 'Markdown, with $math$ and $$math$$', type: 'textarea', rows: 16, value: ch.noteBody || '' }] });
+    const r = await formModal({ title: 'Edit note', okText: 'Save note', fields: [{ name: 'body', label: 'Markdown, with $math$, $$math$$ and [[fig 1.1]] for a picture', type: 'textarea', rows: 16, value: ch.noteBody || '' }] });
     if (!r) return;
     await db.updateChapter(id, { noteBody: r.body });
     route();
@@ -209,7 +210,7 @@ async function chapterScreen(id, live) {
   });
 
   const note = h('div', { class: 'card md' });
-  if (ch.noteBody) renderMd(note, ch.noteBody);
+  if (ch.noteBody) renderMd(note, ch.noteBody, false, true);
   else note.append(emptyState('file', 'No note yet. Import one into this chapter.'));
 
   show(live,
@@ -220,6 +221,7 @@ async function chapterScreen(id, live) {
       h('button', { class: 'btn primary', onclick: () => go('/test/chapter/' + id) }, 'Study this chapter'),
       h('button', { class: 'btn', onclick: () => go('/flashcards/chapter/' + id) }, 'Flashcards')),
     note);
+  if (ch.noteBody) mountFigures(note, ch);
 }
 
 // ---------- sign out: forget everything kept in the browser for this account ----------

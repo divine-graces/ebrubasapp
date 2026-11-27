@@ -214,3 +214,12 @@ main{padding:0 var(--s4) calc(var(--nav) + env(safe-area-inset-bottom) + 96px);m
 .todo{padding:var(--s2) var(--s3) var(--s2) var(--s1)}
 .todo .tick{display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;cursor:pointer}
 .todo.done .title{text-decoration:line-through;color:var(--muted)}
+
+/* figures: pictures inside notes */
+.fig-slot{margin:var(--s3) 0}
+.fig{margin:0;text-align:center}
+.fig img{max-width:100%;height:auto;border-radius:var(--r-sm);border:1px solid var(--line);background:#fff}
+.fig figcaption{font-size:.8125rem;color:var(--muted);margin-top:var(--s1)}
+.fig-actions{display:flex;justify-content:center;gap:var(--s4)}
+.fig-add{width:100%;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:2px dashed var(--line);border-radius:var(--r-md);background:var(--surface-2);color:var(--accent);font-weight:550;cursor:pointer;padding:var(--s3)}
+.fig-add:active{background:var(--accent-soft)}

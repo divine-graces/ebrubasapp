@@ -314,6 +314,21 @@ export const addJournal = data => addTo('journal', data);
 export const updateJournal = (id, data) => soft(updateDoc(ref('journal', id), { ...data, updatedAt: Date.now() }));
 export const deleteJournal = id => soft(deleteDoc(ref('journal', id)));
 
+// ---------- figures (pictures inside chapter notes) ----------
+// The picture file lives on Cloudinary; Firestore keeps only the link: { chapterId, courseId, key: 'fig 1.1', url, publicId, width, height }.
+// The id comes from chapter + key, so saving to a slot that already has a picture replaces its link.
+export const imageIdFor = async (chapterId, key) => (await sha256(chapterId + '|img|' + key)).slice(0, 20);
+export const listImages = chapterId => cached('img:' + chapterId, async () => rows(await getDocs(query(col('images'), where('chapterId', '==', chapterId)))));
+export async function saveImage(chapterId, courseId, key, img) {
+  const id = await imageIdFor(chapterId, key);
+  return soft(setDoc(ref('images', id), {
+    chapterId, courseId, key, url: img.url, publicId: img.publicId, width: img.width, height: img.height, createdAt: Date.now()
+  }));
+}
+export async function deleteImage(chapterId, key) {
+  return soft(deleteDoc(ref('images', await imageIdFor(chapterId, key))));
+}
+
 // ---------- download for offline ----------
 // Reads from the SERVER (getDocsFromServer), which also writes every document into Firestore's persistent cache,
 // so the course can then be opened, tested and revised with no connection. Costs one read per document downloaded.
@@ -330,11 +345,11 @@ async function serverFetch(make, verb = 'download') {
 // One course: its chapters, questions, flashcards and attempts. onStep(n) is called after each of the 4 collections (n = 0..4).
 // Returns the counts. withDoc = false skips re-reading the course document (downloadAll already fetched it).
 export async function downloadCourse(courseId, onStep = () => {}, withDoc = true) {
-  const got = { chapters: 0, questions: 0, cards: 0, attempts: 0 };
+  const got = { chapters: 0, questions: 0, cards: 0, attempts: 0, images: 0 };
   let n = 0;
   onStep(0);
   if (withDoc) await serverFetch(() => getDocFromServer(ref('courses', courseId)));
-  await Promise.all([['chapters', 'chapters'], ['questions', 'questions'], ['flashcards', 'cards'], ['attempts', 'attempts']].map(async ([name, key]) => {
+  await Promise.all([['chapters', 'chapters'], ['questions', 'questions'], ['flashcards', 'cards'], ['attempts', 'attempts'], ['images', 'images']].map(async ([name, key]) => {
     const snap = await serverFetch(() => getDocsFromServer(inCourse(name, courseId)));
     got[key] = snap.size;
     onStep(++n);
@@ -346,18 +361,18 @@ export async function downloadCourse(courseId, onStep = () => {}, withDoc = true
 export async function downloadAll(onProgress = () => {}) {
   const snap = await serverFetch(() => getDocsFromServer(col('courses')));
   const courses = snap.docs.map(d => ({ id: d.id, name: d.data().name || '' }));
-  const sum = { courses: courses.length, chapters: 0, questions: 0, cards: 0, attempts: 0 };
-  const total = courses.length * 4;
+  const sum = { courses: courses.length, chapters: 0, questions: 0, cards: 0, attempts: 0, images: 0 };
+  const total = courses.length * 5;
   for (let i = 0; i < courses.length; i++) {
-    const got = await downloadCourse(courses[i].id, n => onProgress(i * 4 + n, total, courses[i].name), false);
-    for (const k of ['chapters', 'questions', 'cards', 'attempts']) sum[k] += got[k];
+    const got = await downloadCourse(courses[i].id, n => onProgress(i * 5 + n, total, courses[i].name), false);
+    for (const k of ['chapters', 'questions', 'cards', 'attempts', 'images']) sum[k] += got[k];
   }
   onProgress(total, total, '');
   return sum;
 }
 
 // ---------- backup: export and restore ----------
-const BACKUP_COLLECTIONS = ['courses', 'chapters', 'questions', 'flashcards', 'attempts', 'todos', 'journal'];
+const BACKUP_COLLECTIONS = ['courses', 'chapters', 'questions', 'flashcards', 'attempts', 'todos', 'journal', 'images'];
 const BACKUP_APP = 'study-app-backup';
 
 // When did this account last export? Kept in localStorage under a key that includes the uid, so another account on the same
@@ -460,10 +475,10 @@ async function deleteWhere(name, field, value) {
   await soft(Promise.all(jobs));
 }
 export async function deleteChapter(id) {
-  await Promise.all([deleteWhere('questions', 'chapterId', id), deleteWhere('flashcards', 'chapterId', id)]);
+  await Promise.all([deleteWhere('questions', 'chapterId', id), deleteWhere('flashcards', 'chapterId', id), deleteWhere('images', 'chapterId', id)]);
   await soft(deleteDoc(ref('chapters', id)));
 }
 export async function deleteCourse(id) {
-  await Promise.all(['questions', 'flashcards', 'chapters', 'attempts'].map(n => deleteWhere(n, 'courseId', id)));
+  await Promise.all(['questions', 'flashcards', 'chapters', 'attempts', 'images'].map(n => deleteWhere(n, 'courseId', id)));
   await soft(deleteDoc(ref('courses', id)));
 }

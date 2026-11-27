@@ -1,6 +1,6 @@
 // sw.js: makes the app shell work offline. Data is NOT handled here: Firestore keeps its own offline cache (see firebase.js).
 // Bump VERSION when you want every device to drop its cached copy of your own files.
-const VERSION = 'v3';
+const VERSION = 'v4';
 const SHELL = 'study-shell-' + VERSION; // your own files
 const LIBS = 'study-libs';              // Firebase SDK modules from gstatic. URLs are version-pinned, so they never go stale.
 
@@ -10,7 +10,7 @@ const FIREBASE_MODULES = ['firebase-app.js', 'firebase-auth.js', 'firebase-fires
 
 const SHELL_FILES = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
-  'app.js', 'auth.js', 'db.js', 'firebase.js', 'flashcards.js', 'import.js', 'quiz.js', 'review.js', 'stats.js', 'theory.js', 'todos.js', 'journal.js', 'settings.js', 'ui.js',
+  'app.js', 'auth.js', 'db.js', 'firebase.js', 'flashcards.js', 'import.js', 'quiz.js', 'review.js', 'stats.js', 'theory.js', 'todos.js', 'journal.js', 'settings.js', 'ui.js', 'figures.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png',
   // self-hosted libraries (KaTeX 0.16.9, marked 12.0.2, DOMPurify 3.0.9) and every KaTeX font
   'vendor/katex.min.css', 'vendor/katex.min.js', 'vendor/auto-render.min.js', 'vendor/marked.min.js', 'vendor/purify.min.js',
@@ -35,6 +35,17 @@ const SHELL_FILES = [
   'vendor/fonts/KaTeX_Size4-Regular.woff2',
   'vendor/fonts/KaTeX_Typewriter-Regular.woff2',
 ];
+
+const isPic = url => url.hostname === 'res.cloudinary.com';
+// Pictures from Cloudinary: cache first, fetched once with CORS so the stored copy is a normal entry (not opaque).
+async function picFile(req) {
+  const cache = await caches.open('study-images');
+  const hit = await cache.match(req.url);
+  if (hit) return hit;
+  const res = await fetch(req.url, { mode: 'cors', credentials: 'omit' });
+  if (res.ok) cache.put(req.url, res.clone());
+  return res;
+}
 
 const isLib = url => url.hostname === 'www.gstatic.com' && url.pathname.startsWith('/firebasejs/');
 
@@ -104,5 +115,6 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if (url.origin === self.location.origin) e.respondWith(ownFile(req));
   else if (isLib(url)) e.respondWith(libFile(req));
+  else if (isPic(url)) e.respondWith(picFile(req));
   // everything else (Firestore, Firebase Auth, Google APIs) goes straight to the network, untouched
 });

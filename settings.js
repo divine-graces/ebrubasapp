@@ -5,7 +5,7 @@ import { h, topbar, toast, confirmDialog, icon, watchOnline } from './ui.js';
 
 const LABELS = {
   courses: ['course', 'courses'], chapters: ['chapter', 'chapters'], questions: ['question', 'questions'],
-  flashcards: ['card', 'cards'], attempts: ['attempt', 'attempts'], todos: ['to-do', 'to-dos'], journal: ['journal entry', 'journal entries']
+  flashcards: ['card', 'cards'], attempts: ['attempt', 'attempts'], todos: ['to-do', 'to-dos'], journal: ['journal entry', 'journal entries'], images: ['picture link', 'picture links']
 };
 const countText = counts => Object.keys(LABELS).filter(k => counts[k]).map(k => `${counts[k]} ${LABELS[k][counts[k] === 1 ? 0 : 1]}`).join(', ') || 'nothing';
 const fmtDate = t => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
