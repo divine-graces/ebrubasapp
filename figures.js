@@ -4,7 +4,7 @@ import { h, toast, confirmDialog, icon } from './ui.js';
 import * as db from './db.js';
 
 // >>> FILL IN: Cloudinary cloud name and UNSIGNED upload preset. Never put the API secret here. <<<
-const CLOUD_NAME = 'nbj0x4ij', UPLOAD_PRESET = 'YOUR_UNSIGNED_PRESET';
+const CLOUD_NAME = 'nbj0x4ij', UPLOAD_PRESET = 'study-app';
 const MAX_SIDE = 1600; // pictures are shrunk on the phone first, which saves mobile data
 
 const loadImg = file => new Promise((res, rej) => {
